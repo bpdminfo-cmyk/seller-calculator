@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Seller Profit Calculator</title>
+<meta name="claude:search" content="Profit calculator in Hinglish for people selling on Amazon, Flipkart and Meesho. Enter price, cost, GST, fees and returns to see profit per order, margin, payout, break-even price and a side-by-side platform comparison.">
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#17211d;--mut:#5d6b65;--line:#dbe2df;--acc:#0f6b52;--good:#0f7a4a;--bad:#b3261e;--warn:#8a5a00}
+@media (prefers-color-scheme:dark){:root{--bg:#101513;--card:#19201d;--ink:#e8eeeb;--mut:#9aaaa3;--line:#2d3833;--acc:#4cc2a0;--good:#55cf95;--bad:#ff8a80;--warn:#f0bd5c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}h1{font-size:23px;margin:0 0 2px}h2{font-size:15px;margin:0 0 10px}p{margin:0;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Seller Profit Calculator</h1>
+<p>Amazon · Flipkart · Meesho: har order pe asli profit nikalein</p>
+
+<style>
+.tabs{display:flex;gap:6px;margin-top:14px}.tabs button{flex:1;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--mut)}
+input,select{width:100%;margin-top:3px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+.note{font-size:12.5px;margin-top:10px}
+</style>
+<section class="card">
+<h2>1. Product ki jankari (teeno platform ke liye same)</h2>
+<div class="grid">
+<label>Selling price ₹ (GST sahit)<input id="price" type="number" min="0" value="499"></label>
+<label>Maal kaise liya?<select id="buy"><option value="inc">Pakka bill (rate GST sahit)</option><option value="exc">Pakka bill (GST alag se)</option><option value="kacha">Kacha (bina GST bill)</option></select></label>
+<label>Product ki kharid ₹<input id="cost" type="number" min="0" value="180"></label>
+<label>Sale pe GST %<select id="gst"><option>0</option><option selected>5</option><option>18</option><option>40</option></select></label>
+<label>Is maal pe GST %<select id="pgst"><option>0</option><option selected>5</option><option>18</option><option>40</option></select></label>
+<label>Packing kharch ₹<input id="pack" type="number" min="0" value="10"></label>
+<label>Ads kharch ₹ (per order)<input id="ads" type="number" min="0" value="0"></label>
+<label>Anya kharch ₹<input id="other" type="number" min="0" value="0"></label>
+<label>GST registered ho?<select id="reg"><option value="1">Haan</option><option value="0">Nahi</option></select></label>
+<label>Mahine ke order<input id="units" type="number" min="0" value="100"></label>
+</div>
+</section>
+
+<div class="tabs" id="tabs"></div>
+<section class="card">
+<h2 id="ptitle">2. Platform fees</h2>
+<div class="grid">
+<label>Commission / referral %<input id="com" type="number" min="0" step="0.1"></label>
+<label>Fixed / closing fee ₹<input id="fix" type="number" min="0"></label>
+<label>Shipping charge ₹<input id="ship" type="number" min="0"></label>
+<label>Collection / payment fee %<input id="col" type="number" min="0" step="0.1"></label>
+<label>Return + RTO %<input id="ret" type="number" min="0" max="100"></label>
+<label>Har return pe charge ₹<input id="retfee" type="number" min="0"></label>
+<label>Return maal kharab / gum %<input id="dmg" type="number" min="0" max="100"></label>
+</div>
+<p class="note" id="pnote"></p>
+<p class="note" style="color:var(--warn)">Fees ke number sirf example hain. Category, weight aur zone se badalte hain, isliye apne seller panel ke rate card se bharein. Fees bina GST ke daalein.</p>
+</section>
+
+<style>
+.big{font-size:36px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.kpi div{border:1px solid var(--line);border-radius:9px;padding:9px}.kpi span{display:block;font-size:12.5px;color:var(--mut)}.kpi b{font-size:18px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}td:first-child,th:first-child{text-align:left}
+.pos{color:var(--good)}.neg{color:var(--bad)}.scroll{overflow-x:auto}
+</style>
+<section class="card" aria-live="polite">
+<h2 id="rtitle">Result</h2>
+<p>Har order pe average profit (return jodkar)</p>
+<div class="big" id="net"></div>
+<div class="kpi" id="kpi"></div>
+</section>
+<section class="card">
+<h2>Ek successful order ka hisaab</h2>
+<table id="brk"></table>
+</section>
+<section class="card">
+<h2>GST ka hisaab (ek successful order)</h2>
+<table id="gsttbl"></table>
+</section>
+<section class="card">
+<h2>Pakka bill vs kacha maal</h2>
+<div class="scroll"><table id="pk"></table></div>
+<p class="note" id="pknote" style="color:var(--ink)"></p>
+</section>
+<section class="card">
+<h2>Target profit ke liye price</h2>
+<label>Mujhe har order pe itna profit chahiye ₹<input id="target" type="number" value="100"></label>
+<p class="note" id="tout" style="color:var(--ink);font-size:15px"></p>
+</section>
+<section class="card">
+<h2>Teeno platform ki tulna</h2>
+<div class="scroll"><table id="cmp"></table></div>
+</section>
+<p class="note">TCS (0.5%) aur TDS (0.1%) payout se katte hain, par baad mein credit mil jata hai, isliye profit mein kharch nahi maane. Packing aur ads par GST credit nahi joda. Kache maal ki kharid ka bhi likhit record rakhein, warna income tax mein kharch saabit karna mushkil ho sakta hai. Yeh andaaza hai; tax filing ke liye CA se confirm karein.</p>
+<p class="note">Yeh ek independent app hai. Amazon, Flipkart ya Meesho se iska koi sambandh nahi hai.</p>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const NAMES=['Amazon','Flipkart','Meesho'];
+const PF=['com','fix','ship','col','ret','retfee','dmg'];
+const CM=['price','cost','gst','pgst','pack','ads','other','reg','units','target','buy'];
+let plats=[
+ {com:0,fix:20,ship:60,col:0,ret:10,retfee:80,dmg:10},
+ {com:0,fix:15,ship:60,col:0,ret:10,retfee:80,dmg:10},
+ {com:0,fix:0,ship:60,col:0,ret:15,retfee:80,dmg:10}];
+const NOTES=[
+ 'Amazon: kai categories mein ₹1,000 tak referral fee 0% hai. Apni category check karein.',
+ 'Flipkart: ₹1,000 se kam aur fashion mein commission aam taur par 0% hai. Apni category check karein.',
+ 'Meesho: commission 0% hai. Shipping aur return charge ka dhyan rakhein.'];
+let cur=0,com={};
+const KEY='sellerCalc.v1';
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d){com=d.com||{};if(d.plats)plats=d.plats;cur=d.cur||0}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({com,plats,cur}))}catch(e){}}
+function calc(c,p,price){
+ const n=k=>Math.max(0,parseFloat(c[k])||0), f=k=>Math.max(0,parseFloat(p[k])||0);
+ const reg=c.reg!=='0', g=reg?n('gst')/100:0;
+ const taxable=price/(1+g), outGst=price-taxable;
+ const pg=n('pgst')/100, paid=c.buy==='exc'?n('cost')*(1+pg):n('cost');
+ const itc=reg&&c.buy!=='kacha'?paid-paid/(1+pg):0, cost=paid-itc;
+ const comAmt=price*f('com')/100, colAmt=price*f('col')/100;
+ const fees=comAmt+colAmt+f('fix')+f('ship'), feeGst=fees*0.18;
+ const feeCost=reg?fees:fees+feeGst;
+ const pack=n('pack'),ads=n('ads'),other=n('other');
+ const success=taxable-cost-pack-ads-other-feeCost;
+ const loss=f('retfee')*(reg?1:1.18)+pack+ads+other+cost*Math.min(100,f('dmg'))/100;
+ const q=Math.min(100,f('ret'))/100;
+ const net=(1-q)*success-q*loss;
+ const tcs=reg?taxable*0.005:0, tds=taxable*0.001;
+ return {reg,paid,itc,taxable,outGst,cost,comAmt,colAmt,fix:f('fix'),ship:f('ship'),feeGst,pack,ads,other,success,loss,q,net,tcs,tds,payout:price-fees-feeGst-tcs-tds};
+}
+function priceFor(c,p,t){
+ const a=calc(c,p,0).net, b=calc(c,p,1000).net, m=(b-a)/1000;
+ return m>0?Math.max(0,(t-a)/m):null;
+}
+const rs=v=>(v<-0.004?'−':'')+'₹'+Math.abs(v).toLocaleString('en-IN',{maximumFractionDigits:2,minimumFractionDigits:2});
+const cls=v=>v<0?'neg':'pos';
+function render(){
+ CM.forEach(k=>com[k]=$(k).value);
+ const price=Math.max(0,parseFloat(com.price)||0),p=plats[cur],r=calc(com,p,price);
+ [...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===cur));
+ $('ptitle').textContent='2. '+NAMES[cur]+' ki fees';
+ $('pnote').textContent=NOTES[cur];
+ $('rtitle').textContent=NAMES[cur]+' par result';
+ $('net').textContent=rs(r.net);$('net').className='big '+cls(r.net);
+ const be=priceFor(com,p,0), units=parseFloat(com.units)||0, inv=r.paid+r.pack;
+ const k=[['Margin (price pe)',price?(r.net/price*100).toFixed(1)+'%':'–'],['ROI (maal + packing pe)',inv?(r.net/inv*100).toFixed(1)+'%':'–'],['Bank mein payout',rs(r.payout)],['Break-even price',be===null?'Possible nahi':rs(be)],['Mahine ka profit',rs(r.net*units)]];
+ $('kpi').innerHTML=k.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+ const rows=[['Selling price',price],['GST sarkar ko',-r.outGst],['Product ki kharid'+(r.itc?' (GST credit ghata kar)':''),-r.cost],['Commission',-r.comAmt],['Collection fee',-r.colAmt],['Fixed / closing fee',-r.fix],['Shipping',-r.ship]];
+ if(!r.reg)rows.push(['Fees pe 18% GST',-r.feeGst]);
+ rows.push(['Packing',-r.pack],['Ads',-r.ads],['Anya',-r.other]);
+ $('brk').innerHTML=rows.map(([a,v])=>`<tr><td>${a}</td><td>${rs(v)}</td></tr>`).join('')+
+  `<tr><td><b>Profit (return na ho)</b></td><td class="${cls(r.success)}"><b>${rs(r.success)}</b></td></tr><tr><td>Har return pe nuksaan</td><td class="neg">${rs(-r.loss)}</td></tr>`;
+const due=r.outGst-r.itc-r.feeGst;
+ $('gsttbl').innerHTML=r.reg?[['Sale pe GST (aapko dena hai)',r.outGst],['Kharid ka GST credit',-r.itc],['Platform fees ka GST credit',-r.feeGst]].map(([a,v])=>`<tr><td>${a}</td><td>${rs(v)}</td></tr>`).join('')+`<tr><td><b>${due<0?'Bacha hua credit':'Net GST bharna hai'}</b></td><td><b>${rs(Math.abs(due))}</b></td></tr>`:'<tr><td>GST registered nahi: GST credit nahi milta, fees ka GST aapka kharch hai.</td></tr>';
+ const paid=r.paid,pg=(parseFloat(com.pgst)||0)/100;
+ const A=calc({...com,buy:'inc',cost:paid},p,price),B=calc({...com,buy:'kacha',cost:paid},p,price);
+ $('pk').innerHTML=`<tr><th>${rs(paid)} mein maal lene par</th><th>Profit / order</th><th>Mahine ka</th></tr>`+[['Pakka bill',A],['Kacha',B]].map(([a,x])=>`<tr><td>${a}</td><td class="${cls(x.net)}">${rs(x.net)}</td><td class="${cls(x.net)}">${rs(x.net*units)}</td></tr>`).join('');
+ $('pknote').textContent=!r.reg||!pg?'Aapke case mein dono barabar hain, kyunki GST credit nahi banta.':com.buy==='kacha'?'Pakka bill wala rate (GST sahit) '+rs(paid*(1+pg))+' se kam ho to pakka lena faydemand hai.':'Kacha maal tabhi sasta padega jab rate '+rs(paid/(1+pg))+' se kam ho.';
+ const t=parseFloat(com.target)||0,tp=priceFor(com,p,t);
+ $('tout').textContent=tp===null?'In fees aur return % par yeh target possible nahi hai.':NAMES[cur]+' par selling price kam se kam '+rs(Math.ceil(tp))+' rakhein.'+(cur<2&&tp>1000&&!(parseFloat(p.com)>0)?' Dhyan dein: ₹1,000 se upar commission lag sakta hai, use bharkar dobara dekhein.':'');
+ const all=plats.map(x=>calc(com,x,price)),best=Math.max(...all.map(x=>x.net));
+ $('cmp').innerHTML='<tr><th>Platform</th><th>Profit / order</th><th>Payout</th><th>Mahine ka</th></tr>'+all.map((x,i)=>`<tr><td>${NAMES[i]}${x.net===best?' ★':''}</td><td class="${cls(x.net)}">${rs(x.net)}</td><td>${rs(x.payout)}</td><td class="${cls(x.net)}">${rs(x.net*units)}</td></tr>`).join('');
+ save();
+}
+function fill(){PF.forEach(k=>$(k).value=plats[cur][k])}
+load();
+CM.forEach(k=>{if(com[k]!==undefined)$(k).value=com[k];$(k).addEventListener('input',render)});
+PF.forEach(k=>$(k).addEventListener('input',()=>{plats[cur][k]=$(k).value;render()}));
+NAMES.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{cur=i;fill();render()};$('tabs').appendChild(b)});
+fill();render();
+</script>
+</body>
+</html>
